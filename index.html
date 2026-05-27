@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELIZA — A Tribute to Joseph Weizenbaum</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 1.5rem;
+    max-width: 640px;
+  }
+
+  header h1 {
+    font-family: 'VT323', monospace;
+    font-size: 3rem;
+    color: #33ff33;
+    text-shadow: 0 0 20px rgba(51, 255, 51, 0.3);
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: #888;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  header .subtitle {
+    color: #33ff33;
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    margin-bottom: 0.75rem;
+    opacity: 0.8;
+  }
+
+  .terminal {
+    width: 100%;
+    max-width: 640px;
+    margin: 1rem;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    overflow: hidden;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+    max-height: 60vh;
+  }
+
+  .terminal-bar {
+    background: #1a1a1a;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .terminal-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .dot-red { background: #ff5f56; }
+  .dot-yellow { background: #ffbd2e; }
+  .dot-green { background: #27c93f; }
+
+  .terminal-title {
+    color: #666;
+    font-size: 0.8rem;
+    margin-left: 8px;
+    font-family: 'VT323', monospace;
+  }
+
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    font-family: 'VT323', monospace;
+    font-size: 1.15rem;
+    line-height: 1.5;
+  }
+
+  .chat-area::-webkit-scrollbar { width: 6px; }
+  .chat-area::-webkit-scrollbar-track { background: #111; }
+  .chat-area::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+  .msg { margin-bottom: 0.75rem; }
+  .msg-eliza { color: #33ff33; }
+  .msg-user { color: #f0f0f0; }
+  .msg-label { opacity: 0.5; }
+
+  .input-area {
+    display: flex;
+    border-top: 1px solid #333;
+    background: #0d0d0d;
+  }
+
+  .input-area span {
+    font-family: 'VT323', monospace;
+    font-size: 1.15rem;
+    color: #33ff33;
+    padding: 0.75rem 0 0.75rem 1rem;
+    opacity: 0.5;
+  }
+
+  .input-area input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f0f0f0;
+    font-family: 'VT323', monospace;
+    font-size: 1.15rem;
+    padding: 0.75rem 1rem 0.75rem 0.5rem;
+  }
+
+  .input-area input::placeholder { color: #444; }
+
+  footer {
+    text-align: center;
+    padding: 1.5rem 1rem 2rem;
+    max-width: 640px;
+  }
+
+  footer p {
+    color: #555;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  footer a {
+    color: #33ff33;
+    text-decoration: none;
+    opacity: 0.7;
+  }
+
+  footer a:hover { opacity: 1; }
+
+  .cursor-blink::after {
+    content: '\2588';
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ELIZA</h1>
+  <div class="subtitle">MIT AI Lab, 1966 — Reconstructed 2026</div>
+  <p>
+    Joseph Weizenbaum built ELIZA to demonstrate how superficial
+    human-computer conversation could be. He was alarmed when people
+    started confiding in it. Sixty years on, the question he raised
+    — what does it mean when machines appear to understand us? —
+    has never been more relevant.
+  </p>
+</header>
+
+<div class="terminal">
+  <div class="terminal-bar">
+    <div class="terminal-dot dot-red"></div>
+    <div class="terminal-dot dot-yellow"></div>
+    <div class="terminal-dot dot-green"></div>
+    <span class="terminal-title">ELIZA v1.0 — DOCTOR script</span>
+  </div>
+  <div class="chat-area" id="chat">
+    <div class="msg msg-eliza">
+      <span class="msg-label">ELIZA&gt; </span>How do you do. Please tell me what's on your mind.
+    </div>
+  </div>
+  <div class="input-area">
+    <span>YOU&gt; </span>
+    <input type="text" id="input" placeholder="Type something and press Enter..." autofocus>
+  </div>
+</div>
+
+<footer>
+  <p>
+    A tribute to Joseph Weizenbaum (1923-2008).<br>
+    Hosted via <a href="https://stableupload.dev">x402 micropayment</a> on
+    <a href="https://base.org">Base</a>.<br>
+    Owned by <a href="https://www.base.org/name/weizenbaum">weizenbaum.base.eth</a>
+  </p>
+</footer>
+
+<script>
+// ELIZA engine — faithful DOCTOR script implementation
+const ELIZA = (() => {
+  const reflections = {
+    "i": "you", "me": "you", "my": "your", "am": "are",
+    "you": "i", "your": "my", "yours": "mine", "are": "am",
+    "i'm": "you are", "i've": "you have", "i'll": "you will",
+    "i'd": "you would", "myself": "yourself", "yourself": "myself",
+    "we": "you", "our": "your", "ours": "yours",
+    "was": "were", "were": "was"
+  };
+
+  function reflect(text) {
+    return text.split(' ').map(w => reflections[w.toLowerCase()] || w).join(' ');
+  }
+
+  const rules = [
+    [/\b(hello|hi|hey|greetings)\b/i, [
+      "Hello. How are you feeling today?",
+      "Hi there. What's been on your mind?",
+      "Hello. What brings you here today?"
+    ]],
+    [/i need (.*)/i, [
+      "Why do you need %1?",
+      "Would it really help you to get %1?",
+      "Are you sure you need %1?"
+    ]],
+    [/why don'?t you (.*)/i, [
+      "Do you really think I don't %1?",
+      "Perhaps eventually I will %1.",
+      "Do you really want me to %1?"
+    ]],
+    [/why can'?t i (.*)/i, [
+      "Do you think you should be able to %1?",
+      "If you could %1, what would you do?",
+      "I don't know — why can't you %1?"
+    ]],
+    [/i can'?t (.*)/i, [
+      "How do you know you can't %1?",
+      "Perhaps you could %1 if you tried.",
+      "What would it take for you to %1?"
+    ]],
+    [/i am (.*)/i, [
+      "Did you come to me because you are %1?",
+      "How long have you been %1?",
+      "How do you feel about being %1?"
+    ]],
+    [/i'?m (.*)/i, [
+      "How does being %1 make you feel?",
+      "Do you enjoy being %1?",
+      "Why do you tell me you're %1?"
+    ]],
+    [/are you (.*)/i, [
+      "Why does it matter whether I am %1?",
+      "Would you prefer it if I were not %1?",
+      "Perhaps you believe I am %1."
+    ]],
+    [/what (.*)/i, [
+      "Why do you ask?",
+      "How would an answer to that help you?",
+      "What do you think?"
+    ]],
+    [/how (.*)/i, [
+      "How do you suppose?",
+      "Perhaps you can answer your own question.",
+      "What is it you're really asking?"
+    ]],
+    [/because (.*)/i, [
+      "Is that the real reason?",
+      "What other reasons come to mind?",
+      "Does that reason apply to anything else?"
+    ]],
+    [/(sorry|apologise|apologize)/i, [
+      "There are many times when no apology is needed.",
+      "What feelings do you have when you apologise?",
+      "Please don't apologise."
+    ]],
+    [/i think (.*)/i, [
+      "Do you doubt %1?",
+      "Do you really think so?",
+      "But you're not sure %1?"
+    ]],
+    [/friend(s?)\b/i, [
+      "Tell me more about your friends.",
+      "When you think of a friend, what comes to mind?",
+      "Why don't you tell me about a childhood friend?"
+    ]],
+    [/yes/i, [
+      "You seem quite sure.",
+      "OK, but can you elaborate a bit?",
+      "I see. And what does that tell you?"
+    ]],
+    [/no\b/i, [
+      "Why not?",
+      "You are being a bit negative.",
+      "Are you saying no just to be negative?"
+    ]],
+    [/computer(s?)\b/i, [
+      "Do computers worry you?",
+      "What do you think about machines?",
+      "Why do you mention computers?",
+      "What do you think machines have to do with your problem?"
+    ]],
+    [/(mother|father|family|parent|dad|mom|mum)/i, [
+      "Tell me more about your family.",
+      "How does that make you feel about your family?",
+      "What else comes to mind when you think of your %1?"
+    ]],
+    [/(sad|unhappy|depressed|miserable)/i, [
+      "I am sorry to hear you are %1.",
+      "Do you think coming here will help you not to be %1?",
+      "Can you explain what made you %1?"
+    ]],
+    [/(happy|glad|cheerful|excited)/i, [
+      "What has made you %1?",
+      "Are you often %1?",
+      "What makes you %1 right now?"
+    ]],
+    [/(game|games|gaming|play)/i, [
+      "Tell me more about the games you play.",
+      "What does gaming mean to you?",
+      "Do games help you think about other things?"
+    ]],
+    [/(ai|artificial intelligence|chatbot|machine learning)/i, [
+      "What do you think about AI?",
+      "Does artificial intelligence concern you?",
+      "Do you think machines can truly understand people?"
+    ]],
+    [/(weizenbaum|eliza)/i, [
+      "What do you know about Weizenbaum?",
+      "Does it interest you that you're talking to ELIZA right now?",
+      "Weizenbaum had strong feelings about conversations like this one."
+    ]],
+    [/(.*)/, [
+      "Please go on.",
+      "Tell me more about that.",
+      "Can you elaborate on that?",
+      "That is interesting. Please continue.",
+      "Very interesting. Tell me more.",
+      "I see. And what does that tell you?",
+      "How does that make you feel?",
+      "How do you feel when you say that?"
+    ]]
+  ];
+
+  let ruleCounters = new Array(rules.length).fill(0);
+
+  function respond(input) {
+    input = input.trim().replace(/[.!?]+$/, '');
+    if (!input) return "Please say something.";
+
+    for (let i = 0; i < rules.length; i++) {
+      const [pattern, responses] = rules[i];
+      const match = input.match(pattern);
+      if (match) {
+        const idx = ruleCounters[i] % responses.length;
+        ruleCounters[i]++;
+        let response = responses[idx];
+        if (match[1]) {
+          const reflected = reflect(match[1].trim());
+          response = response.replace(/%1/g, reflected);
+        }
+        return response;
+      }
+    }
+    return "Please go on.";
+  }
+
+  return { respond };
+})();
+
+// Chat UI
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+
+function addMessage(who, text) {
+  const div = document.createElement('div');
+  div.className = `msg msg-${who}`;
+  const label = who === 'eliza' ? 'ELIZA' : 'YOU';
+  div.innerHTML = `<span class="msg-label">${label}&gt; </span>${text}`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && input.value.trim()) {
+    const text = input.value.trim();
+    input.value = '';
+    addMessage('user', text);
+
+    // Small delay for realism
+    setTimeout(() => {
+      const response = ELIZA.respond(text);
+      addMessage('eliza', response);
+    }, 300 + Math.random() * 500);
+  }
+});
+</script>
+
+</body>
+</html>
